@@ -232,6 +232,11 @@ html[data-switching] *::after {
   animation: drift 26s ease-in-out infinite;
   will-change: transform;
 }
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Focus lists                                                        */

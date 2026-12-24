@@ -1,31 +1,50 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
+import { useState } from "react";
+import { Pause, Play } from "lucide-react";
 
 import { expertise } from "../data/portfolio";
 
-/** A ribbon of focus areas that travels, and leans, with the visitor's own scrolling and rests when they do. */
+/**
+ * An endless ribbon that carries every focus area past, so nobody has to scroll to see them all.
+ * With reduced motion it is a plain list that wraps.
+ */
 export default function Marquee() {
-  const reduceMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const ride = useSpring(scrollY, { stiffness: 90, damping: 24, mass: 0.6 });
-  const x = useTransform(ride, (y) => -y * 0.55);
-  const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
-  const skewX = useTransform(velocity, [-2500, 0, 2500], [7, 0, -7]);
+  const [paused, setPaused] = useState(false);
+  const Icon = paused ? Play : Pause;
+  const label = paused ? "Play moving text" : "Pause moving text";
 
   return (
-    <div aria-hidden className="overflow-hidden [mask-image:linear-gradient(to_right,black_85%,transparent)]">
-      {/* Starts on the same left edge as the text above it. */}
-      <motion.div
-        className="flex w-max gap-10 py-6 pl-5 sm:pl-[max(2rem,calc((100vw-72rem)/2+2rem))] md:gap-16"
-        style={reduceMotion ? undefined : { x, skewX }}
+    <div className="flex items-center pl-5 motion-reduce:pr-5 sm:pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
+      {/* The negative margin puts the icon, not its touch area, on the same left edge as the text above. */}
+      <button
+        type="button"
+        onClick={() => setPaused(!paused)}
+        aria-label={label}
+        title={label}
+        className="-ml-3.5 grid size-11 shrink-0 place-items-center rounded-full text-muted transition-colors duration-300 hover:bg-surface hover:text-fg motion-reduce:hidden"
       >
-        {expertise.map(({ name }) => (
-          <span key={name} className="text-2xl font-light tracking-[-0.02em] whitespace-nowrap text-muted md:text-[2rem]">
-            {name}
-          </span>
-        ))}
-      </motion.div>
+        <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+      </button>
+      <div
+        aria-hidden
+        className="min-w-0 flex-1 overflow-hidden motion-safe:[mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_92%,transparent)] motion-safe:pl-6"
+      >
+        {/* The list twice: the track slides exactly one list along, then starts over unseen. */}
+        <div
+          className="flex flex-wrap py-6 motion-safe:w-max motion-safe:animate-[marquee_35s_linear_infinite]"
+          style={{ animationPlayState: paused ? "paused" : "running" }}
+        >
+          {[...expertise, ...expertise].map(({ name }, i) => (
+            <span
+              key={i}
+              className={`pr-10 text-xl font-light tracking-[-0.02em] whitespace-nowrap text-muted md:pr-16 md:text-[2rem] ${i < expertise.length ? "" : "motion-reduce:hidden"}`}
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
