@@ -1,4 +1,4 @@
-# Jonathan Hopi Pranata — Portfolio
+# Jonathan Hopi Pranata | Portfolio
 
 Personal portfolio built with [Next.js](https://nextjs.org) (static export), Tailwind CSS v4,
 Framer Motion and [Lenis](https://lenis.darkroom.engineering/) smooth scrolling.
@@ -16,17 +16,24 @@ npm run build   # static export into ./out
 
 ## Editing content
 
-All text lives in **`src/app/data/portfolio.ts`** — profile, contacts, courses, skills,
+All text lives in **`src/app/data/portfolio.ts`**: profile, contacts, courses, skills,
 areas of expertise and projects. Add an item to the right array and the layout picks it up.
 
 - **New skill:** drop an SVG logo into `src/app/assets/skills/`, import it at the top of
-  `portfolio.ts`, then add `{ name, kind, category, logo, color }` to `skills`.
+  `portfolio.ts`, then add `{ name, kind, logo }` to `tools`.
   No official logo? Use a [Lucide](https://lucide.dev/icons) icon via `icon` instead.
-- **New project:** add `{ title, description, year, areas, gallery, repo, figma? }` to `projects`.
-  `areas` drives the project filter; `gallery` lists pictures from `data/frames.ts`.
+- **New area of expertise:** add `{ name, tools }` to `expertise`, with names from `tools`. Picking
+  the area on the page boxes those tools. With no tools it moves to the "coursework" line below.
+- **New project:** add `{ title, description, year, areas, act, repo, figma?, gallery? }` to `projects`.
+  `areas` drives the project filter, `act` picks how the title moves (see "Project titles" in
+  `globals.css`) and `gallery` lists pictures from `data/frames.ts`.
 - **New picture:** save two WebP files in `src/app/assets/work/` (`name-thumb.webp` about 420px
   tall, `name.webp` up to 1600px wide), add a line to `src/app/data/frames.ts` with a sentence
   saying what it shows, then add it to the project's `gallery`.
+- **New portrait:** replace `src/app/assets/portrait.webp` with another 4:5 cut-out (transparent
+  background) and update `FACE` in `src/app/data/face.ts`, the box around the face in percent of the
+  photo. The current one comes from OpenCV's `haarcascade_frontalface_alt_tree`. How a visitor's
+  own box is scored lives there too; test it with `node --test src/app/data/face.test.mjs`.
 
 ## Quests
 
@@ -46,10 +53,11 @@ src/app/
 ├─ layout.tsx          # fonts, metadata, theme bootstrapping
 ├─ globals.css         # colour tokens (light + dark), utilities, keyframes
 ├─ data/portfolio.ts   # ← all content
+├─ data/face.ts        # the box around the face in the portrait
 ├─ data/frames.ts      # project pictures, with a description of each
 ├─ data/quests.ts      # quests, XP and ranks for the game layer
 ├─ components/         # Header, Hero, Skills, Projects, Contact, …
-├─ assets/             # profile photo, skill logos, project pictures (assets/work)
+├─ assets/             # portrait, skill logos, project pictures (assets/work)
 └─ fonts/              # Outfit (SIL OFL), self-hosted
 ```
 

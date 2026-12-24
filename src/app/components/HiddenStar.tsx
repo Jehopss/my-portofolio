@@ -2,18 +2,18 @@
 
 import type { MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Sparkle } from "lucide-react";
+import { Star } from "lucide-react";
 
 import { burst } from "./confetti";
 import { EASE } from "./motion";
 import { useQuest } from "./QuestProvider";
 
-const GOLD = ["#e0b44c", "#f1d38a", "#c8962c"];
+const SPARKS = ["#2f6690", "#3a7ca5", "#81c3d7"];
 
 /**
- * A small twinkling star tucked into the page. Clicking it collects it (with a
- * little golden burst); find all of them for the Stargazer quest. Collected
- * stars stay gone on later visits.
+ * A small star tucked into the page. It twinkles for a moment each time it
+ * scrolls into view, and clicking it collects it; find all of them for the
+ * Stargazer quest. Collected stars stay gone on later visits.
  */
 export default function HiddenStar({ id, className = "" }: { id: string; className?: string }) {
   const { ready, progress, findStar } = useQuest();
@@ -21,7 +21,7 @@ export default function HiddenStar({ id, className = "" }: { id: string; classNa
 
   const collect = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 22, power: 5, colors: GOLD });
+    burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 22, power: 5, colors: SPARKS });
     findStar(id);
   };
 
@@ -38,9 +38,15 @@ export default function HiddenStar({ id, className = "" }: { id: string; classNa
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 2, opacity: 0, rotate: 90, transition: { duration: 0.45, ease: EASE } }}
           transition={{ duration: 0.6, ease: EASE }}
-          className={`inline-grid size-7 cursor-pointer place-items-center rounded-full align-middle text-[#c8962c] transition-colors hover:bg-[#e0b44c]/15 dark:text-[#e0b44c] ${className}`}
+          className={`tap-area inline-grid size-7 place-items-center rounded-full align-middle text-accent transition-colors hover:bg-accent-soft ${className}`}
         >
-          <Sparkle aria-hidden className="star-twinkle size-3.5" strokeWidth={2} fill="currentColor" />
+          <motion.span
+            className="grid"
+            whileInView={{ scale: [1, 1.35, 1, 1.35, 1], rotate: [0, 24, 0, 24, 0] }}
+            transition={{ duration: 4, ease: "easeInOut" }}
+          >
+            <Star aria-hidden className="size-3.5" strokeWidth={2} fill="currentColor" />
+          </motion.span>
         </motion.button>
       )}
     </AnimatePresence>

@@ -59,8 +59,8 @@ export const quests: Quest[] = [
   {
     id: "identity",
     title: "Identity confirmed",
-    hint: "Run the face match on my photo yourself.",
-    done: "Ran the face match. It’s really me.",
+    hint: "Draw a box around my face in the photo.",
+    done: "Found my face, just like OpenCV did.",
     icon: ScanFace,
     xp: 100,
   },
@@ -84,8 +84,8 @@ export const quests: Quest[] = [
   {
     id: "toolbox",
     title: "Toolbox",
-    hint: "Sort my technologies by kind.",
-    done: "Filtered the technologies.",
+    hint: "Pick one of my areas of expertise.",
+    done: "Saw the tools behind an area.",
     icon: Wrench,
     xp: 100,
   },

@@ -95,7 +95,7 @@ export default function QuestProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* private mode — progress just won't survive a reload */
+      /* private mode: progress just won't survive a reload */
     }
   }, []);
 

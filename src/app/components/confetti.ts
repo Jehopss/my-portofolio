@@ -4,7 +4,7 @@
  * fallen. Visitors who ask for reduced motion never see it.
  */
 
-const COLORS = ["#2a6a73", "#7cc3c8", "#e0b44c", "#e2725b", "#202321"];
+const COLORS = ["#2f6690", "#81c3d7", "#b21d22", "#f0716f", "#3a7ca5"];
 
 interface Piece {
   x: number;

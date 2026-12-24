@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, Crown, Lock, RotateCcw, Sparkle, Trophy, X, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Check, Crown, Lock, RotateCcw, Star, Trophy, X, type LucideIcon } from "lucide-react";
 
 import { burst } from "./confetti";
 import { EASE } from "./motion";
@@ -42,7 +42,7 @@ function Ring({ value, complete }: { value: number; complete: boolean }) {
 
 function noticeContent(notice: Notice): { icon: LucideIcon; label: string; title: string; xp?: number } {
   if (notice.kind === "star") {
-    return { icon: Sparkle, label: "Hidden star", title: `${notice.found} of ${STAR_COUNT} found` };
+    return { icon: Star, label: "Hidden star", title: `${notice.found} of ${STAR_COUNT} found` };
   }
   if (notice.kind === "complete") {
     return { icon: Crown, label: "Every quest complete", title: "Legend status unlocked" };
@@ -78,7 +78,7 @@ function Toast({ notice, onDone }: { notice: Notice; onDone: () => void }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -12, scale: 0.95, transition: { duration: 0.25 } }}
       transition={{ type: "spring", stiffness: 380, damping: 28 }}
-      className="flex items-center gap-3 rounded-full border border-line bg-surface/95 py-2 pr-5 pl-2 shadow-soft backdrop-blur-xl"
+      className="flex items-center gap-3 rounded-full border border-line bg-surface py-2 pr-5 pl-2 shadow-soft"
     >
       <span
         className={`grid size-10 shrink-0 place-items-center rounded-full ${
@@ -88,7 +88,7 @@ function Toast({ notice, onDone }: { notice: Notice; onDone: () => void }) {
         <Icon aria-hidden className="size-[1.1rem]" strokeWidth={1.8} />
       </span>
       <span className="leading-tight">
-        <span className="block text-[0.65rem] font-medium tracking-[0.14em] text-muted uppercase">{label}</span>
+        <span className="block text-xs text-muted">{label}</span>
         <span className="block text-sm font-medium text-fg">
           {title}
           {xp ? <span className="ml-1.5 text-accent tabular-nums">+{xp} XP</span> : null}
@@ -111,6 +111,7 @@ export default function QuestHud() {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const reduceMotion = useReducedMotion();
 
   const count = progress.done.length;
   const total = quests.length;
@@ -119,15 +120,19 @@ export default function QuestHud() {
   const xp = xpFor(progress.done);
   const rank = rankFor(xp);
 
-  // First visit only: point out the game a few seconds after the page settles.
+  // First visit only: point out the game a few seconds after the page settles, then get out of the way.
   useEffect(() => {
     if (!ready || progress.intro || count > 0) {
       setHint(false);
       return;
     }
-    const timer = window.setTimeout(() => setHint(true), 4500);
-    return () => window.clearTimeout(timer);
-  }, [ready, progress.intro, count]);
+    const show = window.setTimeout(() => setHint(true), 4500);
+    const leave = window.setTimeout(dismissIntro, 12_500);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(leave);
+    };
+  }, [ready, progress.intro, count, dismissIntro]);
 
   // While the log is open: Escape or a click elsewhere closes it.
   useEffect(() => {
@@ -176,36 +181,6 @@ export default function QuestHud() {
       </div>
 
       <AnimatePresence>
-        {hint && !open && (
-          <motion.div
-            key="hint"
-            initial={{ opacity: 0, y: 12, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97 }}
-            transition={{ duration: 0.45, ease: EASE }}
-            className="fixed right-4 bottom-20 z-[36] w-64 origin-bottom-right rounded-2xl border border-line bg-surface p-4 pr-10 shadow-soft sm:right-6 sm:bottom-[5.5rem]"
-          >
-            <p className="text-sm font-medium text-fg">Psst. This page is a game.</p>
-            <p className="mt-1 text-sm leading-snug text-muted">
-              {total} things to discover. Open the quest log to see what they are.
-            </p>
-            <button
-              type="button"
-              onClick={dismissIntro}
-              aria-label="Dismiss"
-              className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg"
-            >
-              <X aria-hidden className="size-4" strokeWidth={1.75} />
-            </button>
-            <span
-              aria-hidden
-              className="absolute right-7 -bottom-[7px] size-3 rotate-45 border-r border-b border-line bg-surface"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
         {open && (
           <motion.div
             ref={panel}
@@ -218,14 +193,14 @@ export default function QuestHud() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="fixed inset-x-3 bottom-20 z-[36] max-h-[calc(100svh-10.5rem)] origin-bottom-right overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface/95 shadow-soft backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-[5.5rem] sm:max-h-[calc(100svh-11.5rem)] sm:w-[23rem]"
+            className="fixed inset-x-3 bottom-20 z-[36] max-h-[calc(100svh-10.5rem)] origin-bottom-right overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface shadow-soft sm:inset-x-auto sm:right-6 sm:bottom-[5.5rem] sm:max-h-[calc(100svh-11.5rem)] sm:w-[23rem]"
           >
             <div className="border-b border-line p-5 pb-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium tracking-[0.16em] text-muted uppercase">Quest log</p>
-                  <p className="mt-1 text-xl font-medium tracking-tight text-fg">
-                    Lv {rank.level} · {rank.title}
+                  <p className="text-sm text-muted">Quest log</p>
+                  <p className="text-xl font-medium tracking-tight text-fg">
+                    {rank.title}, level {rank.level}
                   </p>
                 </div>
                 <button
@@ -235,7 +210,7 @@ export default function QuestHud() {
                     button.current?.focus();
                   }}
                   aria-label="Close quest log"
-                  className="grid size-9 place-items-center rounded-full border border-line text-muted transition-colors hover:text-fg"
+                  className="grid size-11 place-items-center rounded-full border border-line text-muted transition-colors hover:text-fg"
                 >
                   <X aria-hidden className="size-4" strokeWidth={1.75} />
                 </button>
@@ -264,7 +239,7 @@ export default function QuestHud() {
                 </p>
                 <a
                   href={email.href}
-                  className="mt-3 inline-flex h-9 items-center rounded-full bg-accent-fg px-4 text-sm font-medium text-accent transition-transform active:scale-[0.97]"
+                  className="mt-3 inline-flex h-11 items-center rounded-full bg-accent-fg px-5 text-sm font-medium text-accent transition-transform active:scale-[0.97]"
                 >
                   Email me
                 </a>
@@ -308,7 +283,7 @@ export default function QuestHud() {
               })}
             </ul>
 
-            <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-muted">
+            <div className="flex items-center justify-between gap-3 border-t border-line py-1 pr-2 pl-5 text-xs text-muted">
               <span>Saved in this browser.</span>
               <button
                 type="button"
@@ -317,7 +292,7 @@ export default function QuestHud() {
                   reset();
                   setConfirmReset(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition-colors hover:text-fg"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 transition-colors hover:text-fg"
               >
                 <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
                 {confirmReset ? "Sure? Click again" : "Start over"}
@@ -333,11 +308,10 @@ export default function QuestHud() {
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`Quest log: ${count} of ${total} achievements unlocked`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: EASE, delay: 1.6 }}
-        className="fixed right-4 bottom-4 z-[36] flex h-12 items-center gap-2 rounded-full border border-line bg-surface/85 pr-4 pl-1 shadow-soft backdrop-blur-xl transition-[border-color] duration-300 hover:border-accent/50 active:scale-[0.97] sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-[36] flex h-12 items-center gap-2 rounded-full border border-line bg-surface pr-4 pl-1 shadow-soft transition-[border-color] duration-300 hover:border-accent/50 active:scale-[0.97] sm:right-6 sm:bottom-6"
       >
         <span className="relative">
           <Ring value={count / total} complete={complete} />
@@ -353,14 +327,24 @@ export default function QuestHud() {
             />
           )}
         </span>
-        <span className="text-left leading-tight">
-          <span className="hidden text-[0.7rem] text-muted sm:block">
-            Lv {rank.level} · {rank.title}
-          </span>
-          <span className="block text-sm font-medium text-fg tabular-nums">
-            {count}/{total}
-            <span className="hidden sm:inline"> quests</span>
-          </span>
+        <span className="sr-only">Quest log, </span>
+        {/* The hint opens inside the button, so it never covers anything on the page. */}
+        <AnimatePresence>
+          {hint && !open && (
+            <motion.span
+              className="-mr-2 overflow-hidden text-sm whitespace-nowrap text-fg"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: "auto", opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
+            >
+              <span className="block pr-3">Psst, this page is a game</span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+        <span className="text-sm font-medium text-fg tabular-nums">
+          {count}/{total}
+          <span className="hidden sm:inline"> quests</span>
         </span>
       </motion.button>
     </>

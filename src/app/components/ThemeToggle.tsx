@@ -32,7 +32,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       try {
         localStorage.setItem("theme", next);
       } catch {
-        /* private mode — the choice just won't persist */
+        /* private mode: the choice just won't persist */
       }
       document
         .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
@@ -87,7 +87,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       aria-label="Toggle dark mode"
       aria-pressed={theme === null ? undefined : theme === "dark"}
       title="Toggle theme"
-      className={`relative grid size-10 place-items-center rounded-full border border-line bg-surface/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-line-strong hover:text-fg ${className}`}
+      className={`relative grid size-11 place-items-center rounded-full border border-line bg-surface text-muted transition-colors duration-300 hover:border-line-strong hover:text-fg ${className}`}
     >
       <Sun aria-hidden className="theme-icon theme-icon--sun absolute size-[18px]" strokeWidth={1.75} />
       <Moon aria-hidden className="theme-icon theme-icon--moon absolute size-[18px]" strokeWidth={1.75} />

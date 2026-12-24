@@ -6,25 +6,29 @@
 
 /* ------------------------------------------------------------------ */
 /*  Design tokens                                                      */
-/*  Warm "paper" neutrals + a calm teal accent that echoes the photo.  */
+/*  Paper neutrals, and colours that come from Jonathan: the ink and   */
+/*  the red are the shirt and its collar in the portrait, the blues    */
+/*  are Jonathan's own palette.                                        */
 /* ------------------------------------------------------------------ */
 :root {
   color-scheme: light;
 
   --bg: #f4f3ee;
   --surface: #faf9f6;
-  --surface-2: #ecebe5;
-  --fg: #202321;
-  --muted: #5b605c;
-  --subtle: #696e6a;
-  --line: #e1e0d8;
-  --line-strong: #cbcac1;
-  --accent: #2a6a73;
+  --fg: #1c1d3a;
+  --muted: #565a6c;
+  --subtle: #666a79;
+  --line: #dfe0da;
+  --line-strong: #858b96;
+  --accent: #2f6690;
   --accent-fg: #ffffff;
-  --accent-soft: rgb(42 106 115 / 0.09);
+  --accent-soft: rgb(47 102 144 / 0.09);
+  /* Marker red, only for the visitor's own box and the struck-out "Fake". */
+  --mark: #b21d22;
+  --panel: #81c3d7;
   --chip: #ffffff;
   --glow: rgb(20 150 165 / 0.13);
-  --elevation: 0 1px 2px rgb(32 35 33 / 0.04), 0 12px 32px -18px rgb(32 35 33 / 0.18);
+  --elevation: 0 1px 2px rgb(28 29 58 / 0.04), 0 12px 32px -18px rgb(28 29 58 / 0.2);
   --grain-opacity: 0.035;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -36,25 +40,48 @@
 
   --bg: #101312;
   --surface: #161a19;
-  --surface-2: #1d2221;
   --fg: #e2e5e0;
   --muted: #a3a9a4;
   --subtle: #7c837e;
   --line: #242a28;
-  --line-strong: #343b38;
-  --accent: #7cc3c8;
+  --line-strong: #646c69;
+  --accent: #81c3d7;
   --accent-fg: #0c1211;
-  --accent-soft: rgb(124 195 200 / 0.1);
+  --accent-soft: rgb(129 195 215 / 0.12);
+  --mark: #f0716f;
+  --panel: #2f6690;
   --chip: #e4e7e1;
   --glow: rgb(124 195 200 / 0.12);
   --elevation: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.7);
   --grain-opacity: 0.05;
 }
 
+/* Everything inside a coloured panel uses these instead, so components need no variants. */
+.panel {
+  --bg: var(--panel);
+  --muted: #2f3a55;
+  --line: rgb(28 29 58 / 0.2);
+  --line-strong: #2f6690;
+  --accent: #16425b;
+  --accent-soft: rgb(255 255 255 / 0.3);
+  --surface: rgb(255 255 255 / 0.3);
+
+  background: var(--panel);
+  color: var(--fg);
+}
+:root[data-theme="dark"] .panel {
+  --fg: #ffffff;
+  --muted: #d5e3ec;
+  --line: rgb(255 255 255 / 0.22);
+  --line-strong: #a9c8d9;
+  --accent: #d3eaf1;
+  --accent-soft: rgb(255 255 255 / 0.12);
+  --surface: rgb(255 255 255 / 0.12);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
@@ -63,6 +90,8 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
+  --color-mark: var(--mark);
+  --color-panel: var(--panel);
   --color-chip: var(--chip);
 
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
@@ -92,6 +121,11 @@
     text-rendering: optimizeLegibility;
   }
 
+  a[href],
+  button {
+    cursor: pointer;
+  }
+
   ::selection {
     background: var(--accent);
     color: var(--accent-fg);
@@ -102,7 +136,7 @@
     outline-offset: 3px;
   }
 
-  /* Soft paper grain — barely there, takes the digital glare off flat colour. */
+  /* Soft paper grain, barely there: takes the digital glare off flat colour. */
   body::after {
     content: "";
     position: fixed;
@@ -139,6 +173,17 @@
   &:hover,
   &:focus-visible {
     background-size: 100% 1px;
+  }
+}
+
+/* Grows a small inline control's touch area without moving anything around it. */
+@utility tap-area {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
   }
 }
 
@@ -188,69 +233,101 @@ html[data-switching] *::after {
   will-change: transform;
 }
 
-
-@keyframes scroll-cue {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-  }
-  45% {
-    transform: scaleY(1);
-    transform-origin: top;
-  }
-  55% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
-  }
-}
-.scroll-cue {
-  animation: scroll-cue 2.4s var(--ease-expo) infinite;
-}
-
 /* ------------------------------------------------------------------ */
 /*  Focus lists                                                        */
 /*  Point at one item (or tab to it) and the rest of the list steps    */
 /*  back. On touch screens ProjectList marks the row in the middle of  */
 /*  the screen with [data-current] instead. Coming back is held for a  */
 /*  beat so the list doesn't flash while the cursor crosses a gap.     */
+/*  Only for big titles and pictures: at half strength they keep the   */
+/*  3:1 contrast that large text needs, small text would not.          */
 /* ------------------------------------------------------------------ */
 .focus-dim {
-  transition:
-    opacity 0.5s var(--ease-expo) 0.12s,
-    filter 0.5s var(--ease-expo) 0.12s;
+  transition: opacity 0.5s var(--ease-expo) 0.12s;
 }
 @media (hover: hover) and (pointer: fine) {
   .focus-list:has(.focus-item:hover) .focus-item:not(:hover) .focus-dim {
-    opacity: 0.35;
-    filter: saturate(0.3);
+    opacity: 0.5;
     transition-delay: 0s;
   }
 }
 .focus-list:has(.focus-item :focus-visible) .focus-item:not(:has(:focus-visible)) .focus-dim,
 .focus-list:has(.focus-item[data-current]) .focus-item:not([data-current]) .focus-dim {
-  opacity: 0.35;
-  filter: saturate(0.3);
+  opacity: 0.5;
   transition-delay: 0s;
 }
 
-/* Hidden stars (HiddenStar) breathe softly so a sharp eye can spot them. */
-@keyframes twinkle {
-  0%,
-  100% {
-    transform: scale(0.85) rotate(0deg);
-    opacity: 0.55;
+/* ------------------------------------------------------------------ */
+/*  Project titles                                                     */
+/*  While its row has the focus, a title acts out what the project is  */
+/*  about. Each letter carries its place in the title as --i.          */
+/* ------------------------------------------------------------------ */
+.act,
+.act-letter {
+  display: inline-block;
+}
+.act-letter {
+  position: relative;
+}
+/* Serenity breathes in when you arrive and out when you leave. */
+.act--breathe {
+  transition:
+    letter-spacing 1.8s ease-in-out,
+    font-weight 1.8s ease-in-out;
+}
+/* Finwise: every letter is worth more than the last. */
+.act--grow .act-letter {
+  transition: font-weight 0.7s var(--ease-expo) calc(var(--i) * 45ms);
+}
+/* NoFake: the "Fake" part gets struck out. */
+.act--strike .act-letter:nth-child(n + 3)::after {
+  content: "";
+  position: absolute;
+  top: 54%;
+  inset-inline: -0.03em;
+  height: 0.075em;
+  background: var(--mark);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.09s linear;
+}
+:is(.focus-item:hover, .focus-item:has(:focus-visible), .focus-item[data-current]) {
+  .act--breathe {
+    letter-spacing: 0.02em;
+    font-weight: 250;
   }
-  50% {
-    transform: scale(1.15) rotate(25deg);
-    opacity: 1;
+  /* DeepPlan goes up one piece at a time. */
+  .act--build .act-letter {
+    animation: act-drop 0.55s var(--ease-expo) calc(var(--i) * 70ms) backwards;
+  }
+  .act--grow .act-letter {
+    font-weight: calc(200 + var(--i) * 110);
+  }
+  .act--strike .act-letter::after {
+    transform: scaleX(1);
+    transition-delay: calc((var(--i) - 2) * 90ms);
+  }
+  /* The Supreme Court title swings like a balance and settles level. */
+  .act--weigh {
+    animation: act-weigh 2s ease-in-out;
   }
 }
-.star-twinkle {
-  animation: twinkle 2.6s ease-in-out infinite;
+@keyframes act-drop {
+  from {
+    transform: translateY(-0.55em);
+    opacity: 0;
+  }
+}
+@keyframes act-weigh {
+  20% {
+    transform: rotate(-2.2deg);
+  }
+  45% {
+    transform: rotate(1.5deg);
+  }
+  70% {
+    transform: rotate(-0.7deg);
+  }
 }
 
 /* Mobile menu open: freeze the page underneath. */
@@ -260,9 +337,14 @@ html.menu-open {
 
 @media (prefers-reduced-motion: reduce) {
   .aurora,
-  .scroll-cue,
-  .star-twinkle {
+  .act,
+  .act-letter {
     animation: none !important;
+  }
+  .act,
+  .act-letter,
+  .act-letter::after {
+    transition: none !important;
   }
   .theme-icon {
     transition: opacity 0.2s ease;

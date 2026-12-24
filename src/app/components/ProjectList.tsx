@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
-import { ArrowUpRight, Figma, Github } from "lucide-react";
+import { Figma, Github, type LucideIcon } from "lucide-react";
 
 import Gallery, { type GalleryItem } from "./Gallery";
 import HiddenStar from "./HiddenStar";
@@ -38,27 +38,38 @@ function galleryFor(project: Project): GalleryItem[] {
   }));
 }
 
-function IconLink({
-  href,
-  label,
-  title,
-  children,
-}: {
-  href: string;
-  label: string;
-  title: string;
-  children: ReactNode;
-}) {
+/** The title in letters, so it can act out its project (see "Project titles" in globals.css). */
+function ActingTitle({ title, act }: Pick<Project, "title" | "act">) {
+  let i = 0;
+  return (
+    <span aria-hidden className={`act act--${act}`}>
+      {title.split(" ").map((word, w) => (
+        <Fragment key={word}>
+          {w > 0 && " "}
+          <span className="inline-block whitespace-nowrap">
+            {Array.from(word).map((char) => (
+              <span key={i} className="act-letter" style={{ "--i": i++ } as CSSProperties}>
+                {char}
+              </span>
+            ))}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+function TextLink({ href, icon: Icon, name, project }: { href: string; icon: LucideIcon; name: string; project: string }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={label}
-      title={title}
-      className="grid size-10 place-items-center rounded-full border border-line bg-bg/60 text-muted transition-[color,border-color,translate] duration-500 ease-out-expo hover:-translate-y-0.5 hover:border-accent/50 hover:text-accent"
+      className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-accent transition-[background-color,scale] duration-300 hover:bg-accent-soft active:scale-[0.97]"
     >
-      {children}
+      <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+      {name}
+      <span className="sr-only">: {project}</span>
     </a>
   );
 }
@@ -72,14 +83,14 @@ function Thumbnails({
   onOpen: (index: number, button: HTMLButtonElement) => void;
 }) {
   return (
-    <ul className="relative z-10 -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+    <ul className="focus-dim relative z-10 -mx-1 flex gap-2 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible md:col-span-7 [&::-webkit-scrollbar]:hidden">
       {items.map((item, i) => (
         <li key={item.key} className="shrink-0">
           <button
             type="button"
             onClick={(event) => onOpen(i, event.currentTarget)}
             aria-label={`View larger: ${item.alt}`}
-            className="group/thumb relative block h-16 cursor-zoom-in overflow-hidden rounded-lg border border-line bg-surface transition-[border-color,translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-soft sm:h-[4.5rem]"
+            className="relative block h-[4.5rem] cursor-zoom-in overflow-hidden rounded-lg border border-line bg-surface transition-[border-color,translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-soft"
           >
             <motion.div layoutId={`gallery-${item.key}`} className="h-full">
               <Image src={item.thumb} alt="" sizes="200px" className="h-full w-auto max-w-none" />
@@ -92,8 +103,9 @@ function Thumbnails({
 }
 
 /**
- * Numbered project rows with a soft spotlight that follows the cursor, a
- * filter by kind of work, and thumbnails that open each project's gallery.
+ * The projects as big type: each title acts out what it is about while its row
+ * has the focus. Also a filter by kind of work, and thumbnails that open each
+ * project's gallery.
  */
 export default function ProjectList() {
   const [filter, setFilter] = useState<Filter>("All");
@@ -118,12 +130,6 @@ export default function ProjectList() {
     return () => observer.disconnect();
   }, [filter]);
 
-  const trackPointer = (event: PointerEvent<HTMLLIElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--x", `${event.clientX - rect.left}px`);
-    event.currentTarget.style.setProperty("--y", `${event.clientY - rect.top}px`);
-  };
-
   const close = () => {
     setOpen(null);
     // Hand keyboard focus back to the thumbnail that opened the gallery.
@@ -137,46 +143,48 @@ export default function ProjectList() {
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label="Filter projects"
-        className="mb-6 inline-flex rounded-full border border-line bg-surface/60 p-1"
-      >
-        {filters.map((option) => {
-          const selected = filter === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => {
-                setFilter(option);
-                if (option !== "All") unlock("curator");
-              }}
-              className={`relative rounded-full px-2.5 py-1.5 text-sm transition-colors duration-300 min-[380px]:px-3 sm:px-3.5 ${
-                selected ? "text-bg" : "text-muted hover:text-fg"
-              }`}
-            >
-              {selected && (
-                <motion.span
-                  layoutId="project-filter"
-                  className="absolute inset-0 rounded-full bg-fg"
-                  transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                />
-              )}
-              <span className="relative">
-                {option}
-                <span className="ml-1 text-[0.7rem] tabular-nums opacity-60">{countFor(option)}</span>
-              </span>
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Filter projects"
+          className="inline-flex rounded-full border border-line bg-surface"
+        >
+          {filters.map((option) => {
+            const selected = filter === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setFilter(option);
+                  if (option !== "All") unlock("curator");
+                }}
+                className={`relative h-11 px-3 text-sm transition-colors duration-300 min-[380px]:px-4 ${
+                  selected ? "text-bg" : "text-muted hover:text-fg"
+                }`}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="project-filter"
+                    className="absolute inset-1 rounded-full bg-fg"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
+                )}
+                <span className="relative">
+                  {option}
+                  <span className="ml-1.5 text-xs tabular-nums">{countFor(option)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <HiddenStar id="projects" className="ml-2" />
       </div>
-      <HiddenStar id="projects" className="mb-6 ml-2" />
 
       <motion.ul
         ref={list}
-        className="focus-list border-t border-line"
+        className="focus-list mt-4 md:mt-6"
         onViewportEnter={() => setRevealed(true)}
         viewport={{ once: true, amount: 0.15 }}
       >
@@ -193,74 +201,45 @@ export default function ProjectList() {
                 animate={revealed ? "show" : "hidden"}
                 exit={{ opacity: 0, scale: 0.98, filter: "blur(4px)", transition: { duration: 0.25 } }}
                 transition={{ layout: { type: "spring", stiffness: 320, damping: 34 } }}
-                onPointerMove={trackPointer}
-                className="group focus-item relative border-b border-line"
+                className="group focus-item relative border-b border-line last:border-b-0"
               >
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 -inset-x-3 rounded-2xl opacity-0 transition-opacity duration-500 group-hover:opacity-100 sm:-inset-x-5"
-                  style={{
-                    background:
-                      "radial-gradient(28rem circle at var(--x, 50%) var(--y, 50%), var(--accent-soft), transparent 70%)",
-                  }}
-                />
-                <div className="focus-dim relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-7 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-x-6 md:py-8">
-                  <span className="pt-1.5 text-sm text-muted tabular-nums">{String(number + 1).padStart(2, "0")}</span>
-
-                  <div className="min-w-0">
-                    <h3 className="text-xl font-medium tracking-tight text-balance text-fg md:text-2xl">
-                      <a
-                        href={project.repo}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent"
-                      >
-                        <span className="transition-colors duration-300 group-hover:text-accent">{project.title}</span>
-                        <ArrowUpRight
-                          aria-hidden
-                          className="ml-1 inline size-5 -translate-x-1 translate-y-0.5 text-accent opacity-0 transition-[opacity,translate] duration-500 ease-out-expo group-hover:translate-x-0 group-hover:-translate-y-0.5 group-hover:opacity-100"
-                        />
-                      </a>
-                    </h3>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                      <span className="mr-1 tabular-nums">{project.year}</span>
-                      {project.areas.map((area) => (
-                        <span key={area} className="rounded-full border border-line px-2 py-0.5">
-                          {area}
-                        </span>
-                      ))}
-                    </p>
-                    <p className="mt-2 max-w-xl leading-relaxed text-pretty text-muted">{project.description}</p>
-                    {items.length > 0 && (
-                      <Thumbnails
-                        items={items}
-                        onOpen={(index, button) => {
-                          opener.current = button;
-                          unlock("close-up");
-                          setOpen({ project: number, index, origin: index });
-                        }}
-                      />
-                    )}
-                  </div>
-
-                  <div className="relative z-10 col-start-2 mt-2 flex gap-2 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:self-start">
-                    {project.figma && (
-                      <IconLink
-                        href={project.figma}
-                        label={`Open the ${project.title} design in Figma`}
-                        title="View Figma design"
-                      >
-                        <Figma aria-hidden className="size-[1.1rem]" strokeWidth={1.6} />
-                      </IconLink>
-                    )}
-                    <IconLink
+                <div className="relative grid gap-x-8 gap-y-5 py-10 md:grid-cols-12 md:py-14">
+                  <h3 className="focus-dim text-[clamp(2.75rem,6.4vw,5.25rem)] leading-none font-medium tracking-[-0.045em] text-fg md:col-span-7">
+                    {/* The whole row opens the code; the links and pictures sit above it. */}
+                    <a
                       href={project.repo}
-                      label={`View the ${project.title} source code on GitHub`}
-                      title="View code on GitHub"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${project.title}, code on GitHub`}
+                      className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent"
                     >
-                      <Github aria-hidden className="size-[1.1rem]" strokeWidth={1.6} />
-                    </IconLink>
+                      <ActingTitle title={project.title} act={project.act} />
+                    </a>
+                  </h3>
+
+                  <div className="md:col-span-5 md:row-span-2 md:pt-2">
+                    <p className="text-lg leading-relaxed text-pretty text-fg">{project.description}</p>
+                    <p className="mt-2 text-sm text-muted">
+                      {project.areas.join(" and ")}, {project.year}
+                    </p>
+                    <div className="relative z-10 mt-3 -ml-3 inline-flex flex-wrap">
+                      {project.figma && (
+                        <TextLink href={project.figma} icon={Figma} name="Design in Figma" project={project.title} />
+                      )}
+                      <TextLink href={project.repo} icon={Github} name="Code on GitHub" project={project.title} />
+                    </div>
                   </div>
+
+                  {items.length > 0 && (
+                    <Thumbnails
+                      items={items}
+                      onOpen={(index, button) => {
+                        opener.current = button;
+                        unlock("close-up");
+                        setOpen({ project: number, index, origin: index });
+                      }}
+                    />
+                  )}
                 </div>
               </motion.li>
             );
