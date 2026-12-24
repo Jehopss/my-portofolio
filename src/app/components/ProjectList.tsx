@@ -59,7 +59,7 @@ function ActingTitle({ title, act }: Pick<Project, "title" | "act">) {
   );
 }
 
-function TextLink({ href, icon: Icon, name, project }: { href: string; icon: LucideIcon; name: string; project: string }) {
+export function TextLink({ href, icon: Icon, name, about }: { href: string; icon: LucideIcon; name: string; about: string }) {
   return (
     <a
       href={href}
@@ -69,7 +69,7 @@ function TextLink({ href, icon: Icon, name, project }: { href: string; icon: Luc
     >
       <Icon aria-hidden className="size-4" strokeWidth={1.75} />
       {name}
-      <span className="sr-only">: {project}</span>
+      <span className="sr-only">: {about}</span>
     </a>
   );
 }
@@ -224,9 +224,9 @@ export default function ProjectList() {
                     </p>
                     <div className="relative z-10 mt-3 -ml-3 inline-flex flex-wrap">
                       {project.figma && (
-                        <TextLink href={project.figma} icon={Figma} name="Design in Figma" project={project.title} />
+                        <TextLink href={project.figma} icon={Figma} name="Design in Figma" about={project.title} />
                       )}
-                      <TextLink href={project.repo} icon={Github} name="Code on GitHub" project={project.title} />
+                      <TextLink href={project.repo} icon={Github} name="Code on GitHub" about={project.title} />
                     </div>
                   </div>
 

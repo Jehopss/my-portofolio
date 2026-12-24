@@ -12,6 +12,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { navItems } from "./portfolio";
+
 /* ------------------------------------------------------------------ */
 /*  Quests: small things to discover on the page. Each one is unlocked */
 /*  by the component it names (search the code for its id).            */
@@ -79,7 +81,7 @@ export const quests: Quest[] = [
     done: "Visited every section.",
     icon: Compass,
     xp: 100,
-    goal: 5,
+    goal: navItems.length,
   },
   {
     id: "toolbox",

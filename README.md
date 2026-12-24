@@ -16,8 +16,8 @@ npm run build   # static export into ./out
 
 ## Editing content
 
-All text lives in **`src/app/data/portfolio.ts`**: profile, contacts, courses, skills,
-areas of expertise and projects. Add an item to the right array and the layout picks it up.
+All text lives in **`src/app/data/portfolio.ts`**: profile, contacts, courses, skills, areas of
+expertise, projects and the paper. Add an item to the right array and the layout picks it up.
 
 - **New skill:** drop an SVG logo into `src/app/assets/skills/`, import it at the top of
   `portfolio.ts`, then add `{ name, kind, logo }` to `tools`.
@@ -27,6 +27,7 @@ areas of expertise and projects. Add an item to the right array and the layout p
 - **New project:** add `{ title, description, year, areas, act, repo, figma?, gallery? }` to `projects`.
   `areas` drives the project filter, `act` picks how the title moves (see "Project titles" in
   `globals.css`) and `gallery` lists pictures from `data/frames.ts`.
+- **The paper:** edit `paper`. The box in its author list stops at the name that equals `profile.name`.
 - **New picture:** save two WebP files in `src/app/assets/work/` (`name-thumb.webp` about 420px
   tall, `name.webp` up to 1600px wide), add a line to `src/app/data/frames.ts` with a sentence
   saying what it shows, then add it to the project's `gallery`.

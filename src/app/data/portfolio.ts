@@ -45,6 +45,7 @@ export const navItems = [
   { id: "education", label: "Education" },
   { id: "skills", label: "Skills" },
   { id: "projects", label: "Projects" },
+  { id: "paper", label: "Paper" },
   { id: "contact", label: "Contact" },
 ] as const;
 
@@ -288,3 +289,24 @@ export const projects: Project[] = [
     repo: "https://github.com/dheovanwa/Supreme-court-judgement-classification",
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/*  Paper: the facts as registered under                               */
+/*  https://doi.org/10.1109/icitcom66635.2025.11265036                 */
+/* ------------------------------------------------------------------ */
+export const paper = {
+  title: "Crop Yield Prediction on Worldwide Data Using Tabnet Regressor",
+  summary:
+    "We trained TabNet, a deep learning model for tabular data, to predict crop yields from farming records across several countries, then tuned it with Optuna. The tuned model reached an R² of 95.8%.",
+  /** In the order IEEE lists them. */
+  authors: [
+    "Dheovan Winata Alvian",
+    "Jefferson Darren Cendres",
+    "Jonathan Hopi Pranata",
+    "Muhamad Fajar",
+    "Puti Andam Suri",
+  ],
+  conference: "2025 International Conference on Information Technology and Computing (ICITCOM)",
+  where: "Yogyakarta, Indonesia, 6 and 7 August 2025",
+  url: "https://ieeexplore.ieee.org/document/11265036/",
+};
