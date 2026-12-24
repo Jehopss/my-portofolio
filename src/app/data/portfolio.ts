@@ -3,21 +3,12 @@
  * (new skill, new project, new course) never means touching the layout code.
  */
 import type { StaticImageData } from "next/image";
+
+import { frames, type Frame } from "./frames";
 import {
-  BrainCircuit,
-  ChartColumn,
-  CodeXml,
-  Cpu,
-  Database,
   Github,
   Languages,
   Linkedin,
-  MessageSquareText,
-  Network,
-  PenTool,
-  Pickaxe,
-  ScanEye,
-  ShieldCheck,
   Workflow,
   Zap,
   type LucideIcon,
@@ -46,7 +37,7 @@ export const profile = {
   program: "Master Track Program",
   school: "BINUS University",
   summary:
-    "Computer Science student in the Master Track Program at BINUS University, exploring the intersection of human–computer interaction and intelligent systems.",
+    "I design interfaces and train machine learning models. Currently in my 7th semester of Computer Science at BINUS University.",
 };
 
 export const navItems = [
@@ -54,6 +45,7 @@ export const navItems = [
   { id: "education", label: "Education" },
   { id: "skills", label: "Skills" },
   { id: "projects", label: "Projects" },
+  { id: "paper", label: "Paper" },
   { id: "contact", label: "Contact" },
 ] as const;
 
@@ -87,7 +79,7 @@ export const contacts = [
   },
 ];
 
-/* Rotating hero greeting, picked by the visitor's local time. */
+/* Hero greeting, picked by the visitor's local time. It rolls through the list once and stops on the last one. */
 export const greetings = {
   morning: [
     "Good Morning!",
@@ -97,6 +89,7 @@ export const greetings = {
     "Guten Morgen!",
     "Goedemorgen!",
     "¡Buenos días!",
+    "Selamat pagi!",
   ],
   afternoon: [
     "Good Afternoon!",
@@ -106,6 +99,7 @@ export const greetings = {
     "Guten Tag!",
     "Goedemiddag!",
     "¡Buenas tardes!",
+    "Selamat siang!",
   ],
   evening: [
     "Good Evening!",
@@ -115,6 +109,7 @@ export const greetings = {
     "Guten Abend!",
     "Goedenavond!",
     "¡Buenas noches!",
+    "Selamat sore!",
   ],
   night: [
     "Good Night!",
@@ -124,6 +119,7 @@ export const greetings = {
     "Gute Nacht!",
     "Welterusten!",
     "¡Buenas noches!",
+    "Selamat malam!",
   ],
 };
 
@@ -133,8 +129,8 @@ export const greetings = {
 export const education = {
   school: "BINUS University",
   degree: "Computer Science (Master Track Program)",
-  period: "2023 — Present",
-  status: "7th Semester",
+  period: "Since 2023",
+  status: "7th semester",
   courses: [
     "Data Structures",
     "Human Computer Interaction",
@@ -150,75 +146,82 @@ export const education = {
     "Computer Vision",
     "Natural Language Processing",
     "Risk Management & Audit",
-    "Intelligenet Internet of Things",
+    "Intelligent Internet of Things",
   ],
 };
 
 /* ------------------------------------------------------------------ */
 /*  Skills                                                             */
 /* ------------------------------------------------------------------ */
-export const skillCategories = ["Languages", "Libraries", "Tools"] as const;
-export type SkillCategory = (typeof skillCategories)[number];
-
 export interface Skill {
   name: string;
   /** One-line description of what the tool is, shown under its name. */
   kind: string;
-  category: SkillCategory;
   /** Official logo (SVG from Devicon / Simple Icons / the project itself). */
   logo?: StaticImageData;
   /** Fallback line icon for tools without a usable official logo. */
   icon?: LucideIcon;
-  /** Brand tint used for the hover glow. Defaults to the site accent. */
-  color?: string;
   /** Landscape logos (wordmarks) get a wider box so they don't look tiny. */
   wide?: boolean;
 }
 
-export const skills: Skill[] = [
+const tools = [
   // Languages
-  { name: "Python", kind: "Programming language", category: "Languages", logo: pythonLogo, color: "#3776ab" },
-  { name: "Java", kind: "Programming language", category: "Languages", logo: javaLogo, color: "#e76f00" },
-  { name: "PHP", kind: "Server-side language", category: "Languages", logo: phpLogo, color: "#777bb4", wide: true },
-  { name: "HTML5", kind: "Markup language", category: "Languages", logo: html5Logo, color: "#e34f26" },
+  { name: "Python", kind: "Programming language", logo: pythonLogo },
+  { name: "Java", kind: "Programming language", logo: javaLogo },
+  { name: "PHP", kind: "Server-side language", logo: phpLogo, wide: true },
+  { name: "HTML5", kind: "Markup language", logo: html5Logo },
 
   // Libraries & frameworks
-  { name: "Matplotlib", kind: "Data visualization", category: "Libraries", logo: matplotlibLogo, color: "#11557c" },
-  { name: "scikit-learn", kind: "Machine learning", category: "Libraries", logo: sklearnLogo, color: "#f7931e", wide: true },
-  { name: "NLTK", kind: "Natural language processing", category: "Libraries", icon: Languages },
-  { name: "OpenCV", kind: "Computer vision (cv2)", category: "Libraries", logo: opencvLogo, color: "#5c3ee8" },
-  { name: "Biopython", kind: "Bioinformatics", category: "Libraries", logo: biopythonLogo, color: "#37709f" },
-  { name: "Tailwind CSS", kind: "CSS framework", category: "Libraries", logo: tailwindLogo, color: "#06b6d4" },
+  { name: "Matplotlib", kind: "Data visualization", logo: matplotlibLogo },
+  { name: "scikit-learn", kind: "Machine learning", logo: sklearnLogo, wide: true },
+  { name: "NLTK", kind: "Natural language processing", icon: Languages },
+  { name: "OpenCV", kind: "Computer vision (cv2)", logo: opencvLogo },
+  { name: "Biopython", kind: "Bioinformatics", logo: biopythonLogo },
+  { name: "Tailwind CSS", kind: "CSS framework", logo: tailwindLogo },
 
   // Tools & platforms
-  { name: "MySQL", kind: "Relational database", category: "Tools", logo: mysqlLogo, color: "#00758f" },
-  { name: "RStudio", kind: "IDE for R", category: "Tools", logo: rstudioLogo, color: "#75aadb" },
-  { name: "RapidMiner", kind: "Data science platform", category: "Tools", icon: Workflow },
-  { name: "Figma", kind: "Interface design", category: "Tools", logo: figmaLogo, color: "#a259ff" },
-  { name: "Cisco Packet Tracer", kind: "Network simulation", category: "Tools", logo: ciscoLogo, color: "#1ba0d7", wide: true },
-  { name: "Python Power Electronics", kind: "Circuit simulation", category: "Tools", icon: Zap },
-];
+  { name: "MySQL", kind: "Relational database", logo: mysqlLogo },
+  { name: "RStudio", kind: "IDE for R", logo: rstudioLogo },
+  { name: "RapidMiner", kind: "Data science platform", icon: Workflow },
+  { name: "Figma", kind: "Interface design", logo: figmaLogo },
+  { name: "Cisco Packet Tracer", kind: "Network simulation", logo: ciscoLogo, wide: true },
+  { name: "Python Power Electronics", kind: "Circuit simulation", icon: Zap },
+] as const satisfies readonly Skill[];
 
-export const expertise: { name: string; icon: LucideIcon }[] = [
-  { name: "UI/UX Design", icon: PenTool },
-  { name: "Database", icon: Database },
-  { name: "Data Analysis", icon: ChartColumn },
-  { name: "Machine Learning", icon: BrainCircuit },
-  { name: "Computer Vision", icon: ScanEye },
-  { name: "Natural Language Processing", icon: MessageSquareText },
-  { name: "Web Programming", icon: CodeXml },
-  { name: "Data Mining", icon: Pickaxe },
-  { name: "Computer Networks", icon: Network },
-  { name: "Risk Management & Audit", icon: ShieldCheck },
-  { name: "Intelligent Internet of Things", icon: Cpu },
+export const skills: readonly Skill[] = tools;
+
+/** Areas of expertise, each with the tools used for it (names from the list above). */
+export const expertise: { name: string; tools: (typeof tools)[number]["name"][] }[] = [
+  { name: "UI/UX Design", tools: ["Figma"] },
+  { name: "Machine Learning", tools: ["Python", "scikit-learn"] },
+  { name: "Computer Vision", tools: ["Python", "OpenCV"] },
+  { name: "Natural Language Processing", tools: ["Python", "NLTK"] },
+  { name: "Data Analysis", tools: ["Python", "Matplotlib", "RStudio"] },
+  { name: "Data Mining", tools: ["RapidMiner"] },
+  { name: "Web Programming", tools: ["HTML5", "Tailwind CSS", "PHP"] },
+  { name: "Database", tools: ["MySQL"] },
+  { name: "Computer Networks", tools: ["Cisco Packet Tracer"] },
+  { name: "Risk Management & Audit", tools: [] },
+  { name: "Intelligent Internet of Things", tools: [] },
 ];
 
 /* ------------------------------------------------------------------ */
 /*  Projects                                                           */
 /* ------------------------------------------------------------------ */
+export const projectAreas = ["UI/UX", "Machine Learning"] as const;
+export type ProjectArea = (typeof projectAreas)[number];
+
 export interface Project {
   title: string;
   description: string;
+  year: string;
+  /** What kind of work it was; drives the project filter. */
+  areas: ProjectArea[];
+  /** How the title moves while its row has the focus (see "Project titles" in globals.css). */
+  act: "breathe" | "build" | "grow" | "strike" | "weigh";
+  /** Pictures from the project itself, shown as thumbnails that open in a gallery. */
+  gallery?: Frame[];
   repo: string;
   figma?: string;
 }
@@ -227,6 +230,9 @@ export const projects: Project[] = [
   {
     title: "Serenity",
     description: "A platform for psychological consultation.",
+    year: "2024",
+    areas: ["UI/UX"],
+    act: "breathe",
     repo: "https://github.com/dheovanwa/Serenity",
     figma:
       "https://www.figma.com/design/0eXmjIK9EGxeDn5FmNOpOR/Serenity?node-id=832-395&t=UZhErHm7G5jZljYc-1",
@@ -235,6 +241,9 @@ export const projects: Project[] = [
     title: "DeepPlan",
     description:
       "An application that uses a machine learning model to predict construction project estimates.",
+    year: "2025",
+    areas: ["Machine Learning", "UI/UX"],
+    act: "build",
     repo: "https://github.com/KepinTheNoob/DeepPlan",
     figma:
       "https://www.figma.com/design/fqqgGGwBSjzptf3UUZCbiI/DeepPlan?node-id=0-1&t=NfPyGB3j8O50SEY6-1",
@@ -242,6 +251,9 @@ export const projects: Project[] = [
   {
     title: "Finwise",
     description: "A personal finance management application that helps you manage your money.",
+    year: "2025",
+    areas: ["UI/UX"],
+    act: "grow",
     repo: "https://github.com/KepinTheNoob/Finwise",
     figma:
       "https://www.figma.com/design/Wd2WWWV3JmNr2bRtlchsj2/Finwise?node-id=0-1&t=vxIEvOYqt8LG0HZf-1",
@@ -250,6 +262,10 @@ export const projects: Project[] = [
     title: "NoFake",
     description:
       "A machine learning model that determines whether a news article is fake or factual.",
+    year: "2025",
+    areas: ["Machine Learning", "UI/UX"],
+    act: "strike",
+    gallery: [frames.nfLogo],
     repo: "https://github.com/XQVWMM/NoFake",
     figma:
       "https://www.figma.com/design/cc5QuRPuLykKp3jindjRlE/NoFake?node-id=35-277&t=oliso9qhFY7kycGQ-1",
@@ -258,6 +274,39 @@ export const projects: Project[] = [
     title: "Supreme Court Judgement Classification",
     description:
       "A machine learning model that classifies whether a person is guilty based on the facts of the case.",
+    year: "2025",
+    areas: ["Machine Learning"],
+    act: "weigh",
+    gallery: [
+      frames.scBalance,
+      frames.scWords,
+      frames.scCloud,
+      frames.scLengths,
+      frames.scBoxplot,
+      frames.scIssues,
+      frames.scVarianceTotal,
+    ],
     repo: "https://github.com/dheovanwa/Supreme-court-judgement-classification",
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/*  Paper: the facts as registered under                               */
+/*  https://doi.org/10.1109/icitcom66635.2025.11265036                 */
+/* ------------------------------------------------------------------ */
+export const paper = {
+  title: "Crop Yield Prediction on Worldwide Data Using Tabnet Regressor",
+  summary:
+    "We trained TabNet, a deep learning model for tabular data, to predict crop yields from farming records across several countries, then tuned it with Optuna. The tuned model reached an R² of 95.8%.",
+  /** In the order IEEE lists them. */
+  authors: [
+    "Dheovan Winata Alvian",
+    "Jefferson Darren Cendres",
+    "Jonathan Hopi Pranata",
+    "Muhamad Fajar",
+    "Puti Andam Suri",
+  ],
+  conference: "2025 International Conference on Information Technology and Computing (ICITCOM)",
+  where: "Yogyakarta, Indonesia, 6 and 7 August 2025",
+  url: "https://ieeexplore.ieee.org/document/11265036/",
+};

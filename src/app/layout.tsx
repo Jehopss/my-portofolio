@@ -16,7 +16,7 @@ const outfit = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Jonathan Hopi Pranata — Portfolio",
+  title: "Jonathan Hopi Pranata | Portfolio",
   description:
     "Portfolio of Jonathan Hopi Pranata, a Computer Science student (Master Track Program) at BINUS University working across UI/UX design, computer vision, and machine learning.",
 };

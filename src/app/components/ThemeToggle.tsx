@@ -3,6 +3,8 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Moon, Sun } from "lucide-react";
 
+import { useQuest } from "./QuestProvider";
+
 type Theme = "light" | "dark";
 
 const THEME_COLORS: Record<Theme, string> = { light: "#f4f3ee", dark: "#101312" };
@@ -14,6 +16,7 @@ const THEME_COLORS: Record<Theme, string> = { light: "#f4f3ee", dark: "#101312" 
  */
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const [theme, setTheme] = useState<Theme | null>(null);
+  const { unlock } = useQuest();
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
@@ -22,13 +25,14 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const root = document.documentElement;
     const next: Theme = root.dataset.theme === "dark" ? "light" : "dark";
+    unlock("lights");
 
     const apply = () => {
       root.dataset.theme = next;
       try {
         localStorage.setItem("theme", next);
       } catch {
-        /* private mode — the choice just won't persist */
+        /* private mode: the choice just won't persist */
       }
       document
         .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
@@ -83,7 +87,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       aria-label="Toggle dark mode"
       aria-pressed={theme === null ? undefined : theme === "dark"}
       title="Toggle theme"
-      className={`relative grid size-10 place-items-center rounded-full border border-line bg-surface/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-line-strong hover:text-fg ${className}`}
+      className={`relative grid size-11 place-items-center rounded-full border border-line bg-surface text-muted transition-colors duration-300 hover:border-line-strong hover:text-fg ${className}`}
     >
       <Sun aria-hidden className="theme-icon theme-icon--sun absolute size-[18px]" strokeWidth={1.75} />
       <Moon aria-hidden className="theme-icon theme-icon--moon absolute size-[18px]" strokeWidth={1.75} />

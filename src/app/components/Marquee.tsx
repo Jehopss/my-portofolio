@@ -1,27 +1,31 @@
+"use client";
+
+import { motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
+
 import { expertise } from "../data/portfolio";
 
-/** A slow, endless ribbon of focus areas between the hero and the content. */
+/** A ribbon of focus areas that travels, and leans, with the visitor's own scrolling and rests when they do. */
 export default function Marquee() {
-  const items = expertise.map((area) => area.name);
-  // Two identical halves: the track slides exactly one half, then loops seamlessly.
-  const row = [...items, ...items];
+  const reduceMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const ride = useSpring(scrollY, { stiffness: 90, damping: 24, mass: 0.6 });
+  const x = useTransform(ride, (y) => -y * 0.55);
+  const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
+  const skewX = useTransform(velocity, [-2500, 0, 2500], [7, 0, -7]);
 
   return (
-    <div
-      aria-hidden
-      className="marquee relative overflow-hidden border-y border-line py-5 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] md:py-6"
-    >
-      <div className="marquee-track flex w-max">
-        {row.map((item, i) => (
-          <span
-            key={`${item}-${i}`}
-            className="flex shrink-0 items-center gap-8 pr-8 text-2xl font-light tracking-[-0.02em] whitespace-nowrap text-muted md:gap-10 md:pr-10 md:text-[2rem]"
-          >
-            {item}
-            <span className="size-1.5 rounded-full bg-accent/70" />
+    <div aria-hidden className="overflow-hidden [mask-image:linear-gradient(to_right,black_85%,transparent)]">
+      {/* Starts on the same left edge as the text above it. */}
+      <motion.div
+        className="flex w-max gap-10 py-6 pl-5 sm:pl-[max(2rem,calc((100vw-72rem)/2+2rem))] md:gap-16"
+        style={reduceMotion ? undefined : { x, skewX }}
+      >
+        {expertise.map(({ name }) => (
+          <span key={name} className="text-2xl font-light tracking-[-0.02em] whitespace-nowrap text-muted md:text-[2rem]">
+            {name}
           </span>
         ))}
-      </div>
+      </motion.div>
     </div>
   );
 }

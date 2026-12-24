@@ -7,13 +7,26 @@ import {
   useMotionValueEvent,
   useScroll,
   useSpring,
+  useTransform,
 } from "framer-motion";
 import { useLenis } from "lenis/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 import ThemeToggle from "./ThemeToggle";
 import { EASE } from "./motion";
+import { useQuest } from "./QuestProvider";
 import { navItems, socials } from "../data/portfolio";
+
+/**
+ * The scroll positions between which a section is being read: while it crosses a line a third of
+ * the way down the screen. The last sections can't scroll that far up, so both stop at the page's end.
+ */
+function readingRange(id: string) {
+  const { top, height } = document.getElementById(id)!.getBoundingClientRect();
+  const from = window.scrollY + top - window.innerHeight * 0.35;
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  return [Math.min(from, end), Math.min(from + height, end)];
+}
 
 export default function Header() {
   const [active, setActive] = useState("");
@@ -22,29 +35,33 @@ export default function Header() {
   const lenis = useLenis();
   const menuButton = useRef<HTMLButtonElement>(null);
   const firstLink = useRef<HTMLAnchorElement>(null);
+  const { unlock } = useQuest();
+  const knocks = useRef<number[]>([]);
 
-  // Thin reading-progress line along the very top edge.
+  // The secret quest's touch-friendly way in: five quick taps on the logo.
+  const knock = () => {
+    const now = Date.now();
+    knocks.current = [...knocks.current.filter((time) => now - time < 2500), now];
+    if (knocks.current.length < 5) return;
+    knocks.current = [];
+    unlock("cheat-code");
+  };
+
+  // Thin reading-progress line along the very top edge, for the whole page...
   const { scrollY, scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 16));
+  // ...and in the nav, how far the visitor has read through the current section.
+  const read = useTransform(scrollY, () => {
+    if (!active) return 0;
+    const [from, to] = readingRange(active);
+    return to > from ? Math.min(1, Math.max(0, (window.scrollY - from) / (to - from))) : 1;
+  });
 
-  // Scroll-spy: highlight whichever section crosses the middle of the viewport.
-  useEffect(() => {
-    const sections = ["top", ...navItems.map((item) => item.id)]
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id === "top" ? "" : entry.target.id);
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
+  // Scroll-spy: the current section is the last one the visitor has started reading.
+  useMotionValueEvent(scrollY, "change", (y) => {
+    setScrolled(y > 16);
+    setActive(navItems.findLast(({ id }) => window.scrollY >= readingRange(id)[0] - 1)?.id ?? "");
+  });
 
   // Mobile menu: freeze the page, close on Escape, manage focus.
   useEffect(() => {
@@ -105,31 +122,37 @@ export default function Header() {
           <div className="shell flex h-16 items-center justify-between gap-4 md:h-[4.5rem]">
             <a
               href="#top"
-              onClick={open ? goTo("top") : undefined}
-              className="text-xl leading-none font-semibold tracking-[-0.03em] text-fg"
-              aria-label="Jonathan Hopi Pranata — back to top"
+              onClick={(event) => {
+                knock();
+                if (open) goTo("top")(event);
+              }}
+              className="flex h-11 items-center text-xl leading-none font-semibold tracking-[-0.03em] text-fg"
+              aria-label="Jonathan Hopi Pranata, back to top"
             >
               Jonathan<span className="text-accent">.</span>
             </a>
 
             <nav aria-label="Primary" className="hidden md:block">
-              <ul className="flex items-center gap-0.5 rounded-full border border-line bg-surface/70 p-1 backdrop-blur-md">
+              <ul className="flex items-center rounded-full border border-line bg-surface">
                 {navItems.map((item) => {
                   const isActive = active === item.id;
                   return (
                     <li key={item.id} className="relative">
                       {isActive && (
+                        // The pill fills from the left as the visitor reads through the section.
                         <motion.span
                           layoutId="nav-active"
-                          className="absolute inset-0 rounded-full bg-accent-soft ring-1 ring-accent/15"
+                          className="absolute inset-1 overflow-hidden rounded-full bg-accent-soft"
                           transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                        />
+                        >
+                          <motion.span style={{ scaleX: read }} className="absolute inset-0 origin-left bg-accent/20" />
+                        </motion.span>
                       )}
                       <a
                         href={`#${item.id}`}
                         aria-current={isActive ? "true" : undefined}
-                        className={`relative block rounded-full px-4 py-1.5 text-sm transition-colors duration-300 ${
-                          isActive ? "text-accent" : "text-muted hover:text-fg"
+                        className={`relative flex h-11 items-center rounded-full px-5 text-sm transition-colors duration-300 ${
+                          isActive ? "text-fg" : "text-muted hover:text-fg"
                         }`}
                       >
                         {item.label}
@@ -148,9 +171,9 @@ export default function Header() {
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
                 aria-controls="mobile-menu"
-                aria-label={open ? "Close menu" : "Open menu"}
-                className="relative grid size-10 place-items-center overflow-hidden rounded-full border border-line bg-surface/70 text-fg backdrop-blur-md md:hidden"
+                className="relative flex h-11 items-center gap-2 overflow-hidden rounded-full border border-line bg-surface pr-3.5 pl-4 text-sm font-medium text-fg md:hidden"
               >
+                {open ? "Close" : "Menu"}
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
                     key={open ? "close" : "open"}
@@ -196,11 +219,10 @@ export default function Header() {
                       animate={{ y: "0%" }}
                       exit={{ y: "105%" }}
                       transition={{ duration: 0.7, ease: EASE, delay: 0.12 + index * 0.06 }}
-                      className={`flex items-baseline gap-4 py-1 text-[2.6rem] leading-tight font-medium tracking-[-0.04em] ${
+                      className={`block py-1 text-[2.6rem] leading-tight font-medium tracking-[-0.04em] ${
                         active === item.id ? "text-accent" : "text-fg"
                       }`}
                     >
-                      <span className="text-xs tracking-normal text-muted tabular-nums">0{index + 1}</span>
                       {item.label}
                     </motion.a>
                   </li>
@@ -219,11 +241,10 @@ export default function Header() {
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted"
+                      className="inline-flex h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-medium text-fg"
                     >
                       <Icon aria-hidden className="size-4" strokeWidth={1.75} />
                       {label}
-                      <ArrowUpRight aria-hidden className="size-3.5" />
                     </a>
                   </li>
                 ))}
