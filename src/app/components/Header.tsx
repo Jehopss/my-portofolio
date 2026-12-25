@@ -101,12 +101,7 @@ export default function Header() {
 
   return (
     <>
-      <motion.header
-        initial={{ opacity: 0, y: -16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-        className="fixed inset-x-0 top-0 z-50"
-      >
+      <header className="fixed inset-x-0 top-0 z-50 motion-safe:animate-[enter-header_0.9s_var(--ease-expo)_0.15s_backwards]">
         <motion.div
           aria-hidden
           style={{ scaleX: progress }}
@@ -194,7 +189,7 @@ export default function Header() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       <AnimatePresence>
         {open && (

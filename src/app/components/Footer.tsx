@@ -7,7 +7,8 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="shell flex flex-col gap-2 pt-4 pb-24 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:pb-10 lg:pr-48">
+    // The space underneath is for the quest button, so it never sits on top of "Back to top".
+    <footer className="shell flex flex-col gap-2 pt-4 pb-24 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <p>
         © {year} {profile.name} <HiddenStar id="footer" className="-my-2" />
       </p>

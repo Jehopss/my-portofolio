@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -30,11 +31,7 @@ export interface Progress {
 type NoticeBody = { kind: "quest"; id: QuestId } | { kind: "star"; found: number } | { kind: "complete" };
 export type Notice = NoticeBody & { key: number };
 
-interface QuestApi {
-  /** False until saved progress has been read from the browser. */
-  ready: boolean;
-  progress: Progress;
-  notices: Notice[];
+interface QuestActions {
   unlock: (id: QuestId) => void;
   findStar: (id: string) => void;
   dismiss: (key: number) => void;
@@ -42,20 +39,30 @@ interface QuestApi {
   reset: () => void;
 }
 
+interface QuestState {
+  /** False until saved progress has been read from the browser. */
+  ready: boolean;
+  progress: Progress;
+  /** What the visitor just earned. A newer one takes its place. */
+  notice: Notice | null;
+}
+
 const empty: Progress = { done: [], stars: [], seen: [], intro: false };
 const noop = () => {};
-const QuestContext = createContext<QuestApi>({
-  ready: false,
-  progress: empty,
-  notices: [],
+
+// Two contexts, because the actions never change. Most components only unlock something, and
+// this way an unlock doesn't render the header, the projects and the rest of the page again.
+const ActionsContext = createContext<QuestActions>({
   unlock: noop,
   findStar: noop,
   dismiss: noop,
   dismissIntro: noop,
   reset: noop,
 });
+const StateContext = createContext<QuestState>({ ready: false, progress: empty, notice: null });
 
-export const useQuest = () => useContext(QuestContext);
+export const useQuest = () => useContext(ActionsContext);
+export const useQuestState = () => useContext(StateContext);
 
 const strings = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
 
@@ -77,21 +84,21 @@ function load(): Progress {
 
 /**
  * Keeps the visitor's quest progress (saved in their browser), hands out
- * achievements, and queues the notices QuestHud shows for them. Also listens
- * for the two quests no single component owns: visiting every section, and
- * the Konami code.
+ * achievements, and the notice QuestHud shows for each. Also listens for the
+ * two quests no single component owns: visiting every section, and the Konami
+ * code.
  */
 export default function QuestProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState<Progress>(empty);
-  const [notices, setNotices] = useState<Notice[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(null);
   // The latest progress, readable from event handlers without waiting for a render.
   const current = useRef<Progress>(empty);
   const lastKey = useRef(0);
 
   const commit = useCallback((next: Progress) => {
     current.current = next;
-    setProgress(next);
+    startTransition(() => setProgress(next));
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -100,10 +107,8 @@ export default function QuestProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback((body: NoticeBody) => {
-    lastKey.current += 1;
-    const notice = { ...body, key: lastKey.current };
-    // Only the newest few are worth showing; older ones are dropped rather than queued.
-    setNotices((list) => [...list, notice].slice(-3));
+    const key = (lastKey.current += 1);
+    startTransition(() => setNotice({ ...body, key }));
   }, []);
 
   const unlock = useCallback(
@@ -130,10 +135,10 @@ export default function QuestProvider({ children }: { children: ReactNode }) {
     [commit, notify, unlock],
   );
 
-  const dismiss = useCallback((key: number) => setNotices((list) => list.filter((n) => n.key !== key)), []);
+  const dismiss = useCallback((key: number) => setNotice((now) => (now?.key === key ? null : now)), []);
   const dismissIntro = useCallback(() => commit({ ...current.current, intro: true }), [commit]);
   const reset = useCallback(() => {
-    setNotices([]);
+    setNotice(null);
     commit({ ...empty, intro: true });
   }, [commit]);
 
@@ -181,10 +186,15 @@ export default function QuestProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [unlock]);
 
-  const api = useMemo(
-    () => ({ ready, progress, notices, unlock, findStar, dismiss, dismissIntro, reset }),
-    [ready, progress, notices, unlock, findStar, dismiss, dismissIntro, reset],
+  const actions = useMemo(
+    () => ({ unlock, findStar, dismiss, dismissIntro, reset }),
+    [unlock, findStar, dismiss, dismissIntro, reset],
   );
+  const state = useMemo(() => ({ ready, progress, notice }), [ready, progress, notice]);
 
-  return <QuestContext.Provider value={api}>{children}</QuestContext.Provider>;
+  return (
+    <ActionsContext.Provider value={actions}>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
+    </ActionsContext.Provider>
+  );
 }

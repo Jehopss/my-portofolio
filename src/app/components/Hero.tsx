@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useRef, type PointerEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 import Greeting from "./Greeting";
@@ -9,15 +9,10 @@ import HiddenStar from "./HiddenStar";
 import Magnetic from "./Magnetic";
 import Portrait from "./Portrait";
 import { useQuest } from "./QuestProvider";
-import { EASE } from "./motion";
 import { profile, socials } from "../data/portfolio";
 
 /** Shared entrance: fade up out of a light blur. */
-const intro = (delay: number) => ({
-  initial: { opacity: 0, y: 18, filter: "blur(8px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-  transition: { duration: 1, ease: EASE, delay },
-});
+const intro = "motion-safe:animate-[enter_1s_var(--ease-expo)_backwards]";
 
 /**
  * The name, split into letters that rise and take the accent colour as the
@@ -66,11 +61,9 @@ function Name() {
         <Fragment key={word}>
           {i > 0 && " "}
           <span aria-hidden className="-mt-[0.16em] -mb-[0.12em] inline-block overflow-hidden pt-[0.16em] pb-[0.12em] align-bottom">
-            <motion.span
-              className="inline-block"
-              initial={{ y: "110%" }}
-              animate={{ y: "0%" }}
-              transition={{ duration: 1.1, ease: EASE, delay: 0.35 + i * 0.09 }}
+            <span
+              className="inline-block motion-safe:animate-[enter-word_1.1s_var(--ease-expo)_backwards]"
+              style={{ animationDelay: `${0.35 + i * 0.09}s` }}
             >
               {Array.from(word).map((char, j) => (
                 <span
@@ -81,7 +74,7 @@ function Name() {
                   {char}
                 </span>
               ))}
-            </motion.span>
+            </span>
           </span>
         </Fragment>
       ))}
@@ -103,23 +96,24 @@ export default function Hero() {
         <div className="aurora absolute bottom-[-20%] left-[-40%] size-[22rem] rounded-full bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-60 blur-3xl [animation-delay:-11s] md:bottom-[-25%] md:left-[-18%] md:size-[30rem]" />
       </div>
 
-      {/* A little shorter than the screen, so the ribbon below shows there is more. Capped for tall tablets. */}
-      <div className="shell grid min-h-[min(100svh-6rem,48rem)] items-center gap-12 pt-28 pb-14 md:grid-cols-12 md:gap-10">
+      {/* A little shorter than the screen, so the ribbon below shows there is more. Capped for tall tablets,
+          and on small laptops the space above and below gives way first. */}
+      <div className="shell grid min-h-[min(100svh-6rem,48rem)] items-center gap-12 pt-28 pb-14 md:grid-cols-12 md:gap-10 md:[@media(max-height:42rem)]:pt-22 md:[@media(max-height:42rem)]:pb-6">
         <div className="md:col-span-7">
-          <motion.div {...intro(0.25)}>
+          <div className={intro} style={{ animationDelay: "0.25s" }}>
             <Greeting className="text-xl text-muted md:text-2xl" />
-          </motion.div>
+          </div>
 
           <Name />
 
-          <motion.p
-            {...intro(0.75)}
-            className="mt-7 max-w-xl text-[1.0625rem] leading-relaxed text-pretty text-muted md:text-xl md:leading-relaxed"
+          <p
+            className={`${intro} mt-7 max-w-xl text-[1.0625rem] leading-relaxed text-pretty text-muted md:text-xl md:leading-relaxed`}
+            style={{ animationDelay: "0.75s" }}
           >
             {profile.summary} <HiddenStar id="hero" />
-          </motion.p>
+          </p>
 
-          <motion.div {...intro(0.9)} className="mt-9 flex flex-wrap items-center gap-3">
+          <div className={`${intro} mt-9 flex flex-wrap items-center gap-3`} style={{ animationDelay: "0.9s" }}>
             <Magnetic>
               <a
                 href="#projects"
@@ -158,7 +152,7 @@ export default function Hero() {
                 </Magnetic>
               ))}
             </div>
-          </motion.div>
+          </div>
         </div>
 
         <div className="md:col-span-5">

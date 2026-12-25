@@ -132,6 +132,8 @@ export default function ProjectList() {
 
   const close = () => {
     setOpen(null);
+    // Earned on the way out: while the gallery is open, it covers the quest button that says so.
+    unlock("close-up");
     // Hand keyboard focus back to the thumbnail that opened the gallery.
     window.setTimeout(() => opener.current?.focus({ preventScroll: true }), 0);
   };
@@ -235,7 +237,6 @@ export default function ProjectList() {
                       items={items}
                       onOpen={(index, button) => {
                         opener.current = button;
-                        unlock("close-up");
                         setOpen({ project: number, index, origin: index });
                       }}
                     />

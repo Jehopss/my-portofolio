@@ -83,7 +83,8 @@ export function burst(
       width: "100%",
       height: "100%",
       pointerEvents: "none",
-      zIndex: "78",
+      // Just behind the quest button, so it doesn't rain on what the button says.
+      zIndex: "35",
     });
     document.body.appendChild(canvas);
     fit(canvas);
