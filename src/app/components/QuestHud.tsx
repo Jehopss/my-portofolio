@@ -6,17 +6,16 @@ import { Check, Crown, Lock, RotateCcw, Star, Trophy, X, type LucideIcon } from 
 
 import { burst } from "./confetti";
 import { EASE } from "./motion";
-import { useQuest, type Notice } from "./QuestProvider";
+import { useQuest, useQuestState, type Notice } from "./QuestProvider";
 import { contacts } from "../data/portfolio";
 import { questById, quests, rankFor, STAR_COUNT, TOTAL_XP, xpFor } from "../data/quests";
 
 const email = contacts.find((contact) => contact.label === "Personal email") ?? contacts[0];
 
-/** Progress ring around the trophy on the HUD button. */
-function Ring({ value, complete }: { value: number; complete: boolean }) {
+/** Progress ring around the icon on the HUD button. */
+function Ring({ value, icon: Icon }: { value: number; icon: LucideIcon }) {
   const radius = 17;
   const length = 2 * Math.PI * radius;
-  const Icon = complete ? Crown : Trophy;
   return (
     <span className="relative grid size-10 place-items-center">
       <svg aria-hidden viewBox="0 0 40 40" className="absolute inset-0 -rotate-90">
@@ -51,60 +50,14 @@ function noticeContent(notice: Notice): { icon: LucideIcon; label: string; title
   return { icon: quest.icon, label: "Achievement unlocked", title: quest.title, xp: quest.xp };
 }
 
-/** One "Achievement unlocked" pill. It throws a little confetti and leaves by itself. */
-function Toast({ notice, onDone }: { notice: Notice; onDone: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const { icon: Icon, label, title, xp } = noticeContent(notice);
-
-  useEffect(() => {
-    const rect = box.current?.getBoundingClientRect();
-    if (notice.kind === "complete") {
-      burst(0, window.innerHeight, { count: 120, power: 17, angle: -Math.PI / 3, spread: Math.PI / 4 });
-      burst(window.innerWidth, window.innerHeight, { count: 120, power: 17, angle: (-2 * Math.PI) / 3, spread: Math.PI / 4 });
-    } else if (notice.kind === "quest" && rect) {
-      burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 36, power: 7 });
-    }
-    const timer = window.setTimeout(onDone, notice.kind === "complete" ? 6000 : 3800);
-    return () => window.clearTimeout(timer);
-    // Runs once per notice; onDone is a fresh closure on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <motion.div
-      ref={box}
-      layout
-      initial={{ opacity: 0, y: -24, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -12, scale: 0.95, transition: { duration: 0.25 } }}
-      transition={{ type: "spring", stiffness: 380, damping: 28 }}
-      className="flex items-center gap-3 rounded-full border border-line bg-surface py-2 pr-5 pl-2 shadow-soft"
-    >
-      <span
-        className={`grid size-10 shrink-0 place-items-center rounded-full ${
-          notice.kind === "star" ? "bg-accent-soft text-accent" : "bg-accent text-accent-fg"
-        }`}
-      >
-        <Icon aria-hidden className="size-[1.1rem]" strokeWidth={1.8} />
-      </span>
-      <span className="leading-tight">
-        <span className="block text-xs text-muted">{label}</span>
-        <span className="block text-sm font-medium text-fg">
-          {title}
-          {xp ? <span className="ml-1.5 text-accent tabular-nums">+{xp} XP</span> : null}
-        </span>
-      </span>
-    </motion.div>
-  );
-}
-
 /**
  * The game layer: a trophy button in the corner showing how many quests are
- * done, the quest log it opens, a one-time hint that the page is a game, and
- * the toasts announcing each unlock.
+ * done, and the quest log it opens. Unlocks, and a one-time hint that the page
+ * is a game, open inside the button, so they never cover what is being read.
  */
 export default function QuestHud() {
-  const { ready, progress, notices, dismiss, dismissIntro, reset } = useQuest();
+  const { dismiss, dismissIntro, reset } = useQuest();
+  const { ready, progress, notice } = useQuestState();
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -115,10 +68,24 @@ export default function QuestHud() {
 
   const count = progress.done.length;
   const total = quests.length;
-  const latest = notices.findLast((notice) => notice.kind === "quest");
   const complete = count === total;
   const xp = xpFor(progress.done);
   const rank = rankFor(xp);
+  const news = notice && noticeContent(notice);
+
+  // Every notice leaves by itself. A quest throws a little confetti out of the button, the last one a lot.
+  useEffect(() => {
+    if (!notice) return;
+    if (notice.kind === "complete") {
+      burst(0, window.innerHeight, { count: 120, power: 17, angle: -Math.PI / 3, spread: Math.PI / 4 });
+      burst(window.innerWidth, window.innerHeight, { count: 120, power: 17, angle: (-2 * Math.PI) / 3, spread: Math.PI / 4 });
+    } else if (notice.kind === "quest" && button.current) {
+      const { left, top } = button.current.getBoundingClientRect();
+      burst(left + 24, top + 24, { count: 36, power: 7, spread: Math.PI });
+    }
+    const timer = window.setTimeout(() => dismiss(notice.key), notice.kind === "complete" ? 6000 : 3800);
+    return () => window.clearTimeout(timer);
+  }, [notice, dismiss]);
 
   // First visit only: point out the game a few seconds after the page settles, then get out of the way.
   useEffect(() => {
@@ -167,18 +134,68 @@ export default function QuestHud() {
 
   return (
     <>
-      {/* Toasts sit just under the header, above everything but the cursor. */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-20 z-[75] flex flex-col items-center gap-2 px-4 md:top-24"
+      <p role="status" className="sr-only">
+        {news && `${news.label}: ${news.title}${news.xp ? `, +${news.xp} XP` : ""}`}
+      </p>
+
+      {/* The log comes right after its button, so Tab goes from one into the other. */}
+      <motion.button
+        ref={button}
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: EASE, delay: 1.6 }}
+        className="fixed right-4 bottom-4 z-[36] flex h-12 items-center gap-2 rounded-full border border-line bg-surface pr-4 pl-1 shadow-soft transition-[border-color] duration-300 hover:border-accent/50 active:scale-[0.97] sm:right-6 sm:bottom-6"
       >
-        <AnimatePresence initial={false}>
-          {notices.map((notice) => (
-            <Toast key={notice.key} notice={notice} onDone={() => dismiss(notice.key)} />
-          ))}
+        <span className="relative">
+          <Ring value={count / total} icon={news?.icon ?? (complete ? Crown : Trophy)} />
+          {/* A ping each time something is earned. */}
+          {notice && (
+            <motion.span
+              key={notice.key}
+              aria-hidden
+              className="absolute inset-0 rounded-full border-2 border-accent"
+              initial={{ scale: 1, opacity: 0.9 }}
+              animate={{ scale: 1.9, opacity: 0 }}
+              transition={{ duration: 0.9, ease: EASE }}
+            />
+          )}
+        </span>
+        <span className="sr-only">Quest log, </span>
+        <AnimatePresence>
+          {(news || (hint && !open)) && (
+            <motion.span
+              key={notice?.key ?? "hint"}
+              // The status line above already reads a notice out.
+              aria-hidden={news ? true : undefined}
+              className="-mr-2 overflow-hidden text-left text-sm whitespace-nowrap text-fg"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: "auto", opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
+            >
+              <span className="block pr-3 leading-tight">
+                {news ? (
+                  <>
+                    <span className="block text-xs text-muted">{news.label}</span>
+                    <span className="font-medium">{news.title}</span>
+                    {news.xp && <span className="ml-1.5 font-medium text-accent tabular-nums">+{news.xp} XP</span>}
+                  </>
+                ) : (
+                  "Psst, this page is a game"
+                )}
+              </span>
+            </motion.span>
+          )}
         </AnimatePresence>
-      </div>
+        <span className="text-sm font-medium text-fg tabular-nums">
+          {count}/{total}
+          <span className="hidden sm:inline"> quests</span>
+        </span>
+      </motion.button>
 
       <AnimatePresence>
         {open && (
@@ -301,52 +318,6 @@ export default function QuestHud() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <motion.button
-        ref={button}
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: EASE, delay: 1.6 }}
-        className="fixed right-4 bottom-4 z-[36] flex h-12 items-center gap-2 rounded-full border border-line bg-surface pr-4 pl-1 shadow-soft transition-[border-color] duration-300 hover:border-accent/50 active:scale-[0.97] sm:right-6 sm:bottom-6"
-      >
-        <span className="relative">
-          <Ring value={count / total} complete={complete} />
-          {/* A ping each time a quest is unlocked. */}
-          {latest && (
-            <motion.span
-              key={latest.key}
-              aria-hidden
-              className="absolute inset-0 rounded-full border-2 border-accent"
-              initial={{ scale: 1, opacity: 0.9 }}
-              animate={{ scale: 1.9, opacity: 0 }}
-              transition={{ duration: 0.9, ease: EASE }}
-            />
-          )}
-        </span>
-        <span className="sr-only">Quest log, </span>
-        {/* The hint opens inside the button, so it never covers anything on the page. */}
-        <AnimatePresence>
-          {hint && !open && (
-            <motion.span
-              className="-mr-2 overflow-hidden text-sm whitespace-nowrap text-fg"
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: "auto", opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
-            >
-              <span className="block pr-3">Psst, this page is a game</span>
-            </motion.span>
-          )}
-        </AnimatePresence>
-        <span className="text-sm font-medium text-fg tabular-nums">
-          {count}/{total}
-          <span className="hidden sm:inline"> quests</span>
-        </span>
-      </motion.button>
     </>
   );
 }

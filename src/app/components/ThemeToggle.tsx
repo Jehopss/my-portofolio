@@ -25,7 +25,6 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const root = document.documentElement;
     const next: Theme = root.dataset.theme === "dark" ? "light" : "dark";
-    unlock("lights");
 
     const apply = () => {
       root.dataset.theme = next;
@@ -43,6 +42,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof document.startViewTransition !== "function" || reduceMotion) {
       apply();
+      unlock("lights");
       return;
     }
 
@@ -77,6 +77,8 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
 
     transition.finished.finally(() => {
       delete root.dataset.switching;
+      // Only now, so the quest and its confetti don't hold up the switch itself.
+      unlock("lights");
     });
   };
 
