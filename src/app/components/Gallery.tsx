@@ -154,8 +154,13 @@ export default function Gallery({
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.6}
             onDragEnd={onDragEnd}
-            className="relative max-h-full overflow-hidden rounded-xl bg-[#161a19] shadow-2xl"
-            style={{ aspectRatio: `${ratio}`, width: `min(100%, calc((100svh - 11rem) * ${ratio}))` }}
+            className="relative max-h-full overflow-hidden rounded-xl bg-[#161a19] bg-[length:100%_100%] shadow-2xl"
+            // The thumbnail is already here, so it fills the frame until the full picture has loaded.
+            style={{
+              aspectRatio: `${ratio}`,
+              width: `min(100%, calc((100svh - 11rem) * ${ratio}))`,
+              backgroundImage: `url(${item.thumb.src})`,
+            }}
           >
             <Image
               src={item.full}
