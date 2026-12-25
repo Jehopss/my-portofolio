@@ -2,12 +2,10 @@
 
 import Image from "next/image";
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { motion } from "framer-motion";
 
 import portrait from "../assets/portrait.webp";
 import Outline from "./Outline";
 import { useQuest } from "./QuestProvider";
-import { EASE } from "./motion";
 import { FACE, HIT, overlap, type Box } from "../data/face";
 
 type Point = Pick<Box, "x" | "y">;
@@ -135,8 +133,9 @@ export default function Portrait() {
   else if (mode === "pointer") action = "Cancel";
 
   return (
-    // On short laptop screens the photo shrinks with the height, so all of it fits above the fold.
-    <div className="mx-auto w-full max-w-[26rem] md:max-w-[clamp(16rem,calc((100svh-17rem)*0.8),26rem)]">
+    // On short laptop screens the photo shrinks with the height, so all of it and the ribbon below fit
+    // above the fold: 20.25rem is everything else in that height.
+    <div className="mx-auto w-full max-w-[26rem] md:max-w-[clamp(16rem,calc((100svh-20.25rem)*0.8),26rem)]">
       <div
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -148,18 +147,8 @@ export default function Portrait() {
       >
         {/* The panel starts below the top of the photo, so the head rises out of it. */}
         <div className="absolute inset-0 overflow-hidden rounded-b-[2rem]">
-          <motion.div
-            className="absolute inset-x-0 top-[17%] bottom-0 bg-panel"
-            initial={{ clipPath: "inset(100% 0% 0% 0% round 2rem)" }}
-            animate={{ clipPath: "inset(0% 0% 0% 0% round 2rem)" }}
-            transition={{ duration: 1.1, ease: EASE, delay: 0.25 }}
-          />
-          <motion.div
-            className="absolute inset-0"
-            initial={{ y: "22%", opacity: 0 }}
-            animate={{ y: "0%", opacity: 1 }}
-            transition={{ duration: 1.2, ease: EASE, delay: 0.45 }}
-          >
+          <div className="absolute inset-x-0 top-[17%] bottom-0 bg-panel [clip-path:inset(0_round_2rem)] motion-safe:animate-[enter-panel_1.1s_var(--ease-expo)_0.25s_backwards]" />
+          <div className="absolute inset-0 motion-safe:animate-[enter-photo_1.2s_var(--ease-expo)_0.45s_backwards]">
             <Image
               src={portrait}
               alt="Portrait of Jonathan Hopi Pranata"
@@ -170,17 +159,14 @@ export default function Portrait() {
               sizes="(min-width: 768px) 416px, 100vw"
               className="object-cover dark:brightness-[0.94]"
             />
-          </motion.div>
+          </div>
         </div>
 
         {/* The halo keeps both boxes visible over hair, skin and shirt alike. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_1px_#ffffffb3)]">
-          <motion.div
-            className="absolute text-[#2f6690] dark:text-[#d3eaf1]"
+          <div
+            className="absolute text-[#2f6690] motion-safe:animate-[enter-box_0.9s_var(--ease-expo)_1.3s_backwards] dark:text-[#d3eaf1]"
             style={place(FACE)}
-            initial={{ opacity: 0, scale: 1.7 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, ease: EASE, delay: 1.3 }}
           >
             <div
               className={`absolute inset-0 transition-[opacity,scale] duration-500 ease-out-expo ${
@@ -192,13 +178,8 @@ export default function Portrait() {
                 <span className="text-white dark:text-[#0c1211]">Jonathan</span>
               </span>
             </div>
-            <motion.span
-              className="absolute inset-x-1 h-0.5 rounded-full bg-current motion-reduce:hidden"
-              initial={{ top: "4%", opacity: 0 }}
-              animate={{ top: ["4%", "96%", "40%"], opacity: [0, 0.9, 0] }}
-              transition={{ duration: 1.3, ease: "easeInOut", delay: 1.5 }}
-            />
-          </motion.div>
+            <span className="absolute inset-x-1 h-0.5 rounded-full bg-current opacity-0 motion-safe:animate-[enter-scan_1.3s_ease-in-out_1.5s]" />
+          </div>
 
           {box && (
             <div className="absolute text-mark" style={place(box)}>
@@ -215,12 +196,7 @@ export default function Portrait() {
         </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, ease: EASE, delay: 1.9 }}
-        className="mt-4 flex items-center justify-between gap-4"
-      >
+      <div className="mt-4 flex items-center justify-between gap-4 motion-safe:animate-[enter-fade_0.8s_var(--ease-expo)_1.9s_backwards]">
         <p aria-live="polite" className="text-sm leading-snug text-pretty text-muted">
           {caption}
         </p>
@@ -232,7 +208,7 @@ export default function Portrait() {
         >
           {action}
         </button>
-      </motion.div>
+      </div>
     </div>
   );
 }

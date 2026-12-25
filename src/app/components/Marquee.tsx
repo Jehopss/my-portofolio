@@ -15,7 +15,8 @@ export default function Marquee() {
   const label = paused ? "Play moving text" : "Pause moving text";
 
   return (
-    <div className="flex items-center pl-5 motion-reduce:pr-5 sm:pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
+    // Within the page margins, so it doesn't run underneath the quest button. On phones it needs the whole width.
+    <div className="shell flex items-center motion-safe:max-sm:pr-0">
       {/* The negative margin puts the icon, not its touch area, on the same left edge as the text above. */}
       <button
         type="button"

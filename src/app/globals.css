@@ -239,6 +239,64 @@ html[data-switching] *::after {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Entrances on the first screen                                      */
+/*  In CSS, so they start with the first paint instead of waiting for  */
+/*  the JavaScript, which takes seconds on a slow phone connection.    */
+/* ------------------------------------------------------------------ */
+@keyframes enter {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(18px);
+  }
+}
+@keyframes enter-header {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+@keyframes enter-word {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes enter-panel {
+  from {
+    clip-path: inset(100% 0 0 0 round 2rem);
+  }
+}
+@keyframes enter-photo {
+  from {
+    opacity: 0;
+    transform: translateY(22%);
+  }
+}
+@keyframes enter-box {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes enter-scan {
+  from {
+    top: 4%;
+  }
+  50% {
+    top: 96%;
+    opacity: 0.9;
+  }
+  to {
+    top: 40%;
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Focus lists                                                        */
 /*  Point at one item (or tab to it) and the rest of the list steps    */
 /*  back. On touch screens ProjectList marks the row in the middle of  */
